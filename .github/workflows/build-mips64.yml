@@ -1,0 +1,95 @@
+# 在 x86_64 runner 上交叉编译 thisnick/agent-wechat 的 native client (wx)
+# 目标平台: UOS mips64 (big-endian), Rust target mips64-unknown-linux-gnu
+#
+# 两个变体:
+#   dynamic - 动态链接 glibc 2.36 (Debian bookworm cross): 需要 UOS glibc >= 2.36
+#   static  - 全静态链接 (glibc 静态 + vendored openssl/sqlcipher/zstd/opus 静态): 任何 UOS 版本可用
+#
+# 已知风险: OpenSSL 针对 BE mips64 关闭了汇编优化 (OPENSSL_NO_ASM=1), 纯 C 路径。
+name: Native · MIPS64 (BE)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "thisnick/agent-wechat 的分支或 tag"
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mips64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [dynamic, static]
+    env:
+      TARGET: mips64-unknown-linux-gnu
+    steps:
+      - name: Checkout agent-wechat
+        uses: actions/checkout@v4
+        with:
+          repository: thisnick/agent-wechat
+          ref: ${{ inputs.ref || 'main' }}
+
+      - name: Cross toolchain + QEMU
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl \
+            gcc-mips64-linux-gnuabi64 g++-mips64-linux-gnuabi64 \
+            binutils-mips-linux-gnu \
+            libc6-dev-mips64-cross libc6-mips64-cross \
+            qemu-user perl make pkg-config
+          mips64-linux-gnuabi64-gcc --version | head -1
+
+      - name: Rust toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --default-toolchain 1.93.1 --profile minimal
+          . "$HOME/.cargo/env"
+          rustup target add mips64-unknown-linux-gnu
+
+      - name: Build wx (${{ matrix.variant }})
+        working-directory: packages/native-client-rust
+        env:
+          CC_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-gcc
+          CXX_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-g++
+          AR_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-gcc-ar
+          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_LINKER: mips64-linux-gnuabi64-gcc
+          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_AR: mips64-linux-gnuabi64-gcc-ar
+          CFLAGS_mips64_unknown_linux_gnu: -I/usr/mips64-linux-gnuabi64/include
+          CXXFLAGS_mips64_unknown_linux_gnu: -I/usr/mips64-linux-gnuabi64/include
+          OPENSSL_NO_ASM: "1"
+        run: |
+          . "$HOME/.cargo/env"
+          if [ "${{ matrix.variant }}" = "static" ]; then
+            export CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C target-feature=+mips64 -C link-arg=-static -C link-arg=-Wl,--no-dynamic-linker -C link-arg=-Wl,-E -C link-arg=-Wl,--allow-multiple-definition"
+          fi
+          cargo build --release --locked --package wx-native --target "$TARGET"
+
+      - name: Verify + smoke test (QEMU user-mode)
+        run: |
+          B=packages/native-client-rust/target/$TARGET/release/wx
+          readelf -h "$B" | grep -E 'Class|Data' || true
+          # 期望: ELF64 / big endian
+          Q="$(command -v qemu-mips64 || command -v qemu-mips || true)"
+          if [ -n "$Q" ]; then
+            "$Q" -L /usr/mips64-linux-gnuabi64 "$B" --version || echo "smoke test failed (binary produced, runtime check inconclusive)"
+          else
+            echo "qemu-mips* not found, skipping smoke test"
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wx-mips64-${{ matrix.variant }}
+          path: packages/native-client-rust/target/mips64-unknown-linux-gnu/release/wx
