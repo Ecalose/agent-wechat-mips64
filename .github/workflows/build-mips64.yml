@@ -48,7 +48,7 @@ jobs:
             gcc-mips64-linux-gnuabi64 g++-mips64-linux-gnuabi64 \
             binutils-mips-linux-gnu \
             libc6-dev-mips64-cross libc6-mips64-cross \
-            qemu-user perl make pkg-config
+            qemu-user perl make pkg-config binutils file
           mips64-linux-gnuabi64-gcc --version | head -1
 
       - name: Rust toolchain
