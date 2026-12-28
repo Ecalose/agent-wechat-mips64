@@ -35,7 +35,8 @@ jobs:
       matrix:
         variant: [dynamic, static]
     env:
-      TARGET: mips64-unknown-linux-gnu
+      # 1.93.1 起大端 mips64 target 名为 ...abi64（旧名 mips64-unknown-linux-gnu 已删除）
+      TARGET: mips64-unknown-linux-gnuabi64
     steps:
       - name: Checkout agent-wechat
         uses: actions/checkout@v4
@@ -59,18 +60,18 @@ jobs:
       - name: Build wx (${{ matrix.variant }})
         working-directory: packages/native-client-rust
         env:
-          CC_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-gcc
-          CXX_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-g++
-          AR_mips64_unknown_linux_gnu: mips64-linux-gnuabi64-gcc-ar
-          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_LINKER: mips64-linux-gnuabi64-gcc
-          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_AR: mips64-linux-gnuabi64-gcc-ar
-          CFLAGS_mips64_unknown_linux_gnu: -I/usr/mips64-linux-gnuabi64/include
-          CXXFLAGS_mips64_unknown_linux_gnu: -I/usr/mips64-linux-gnuabi64/include
+          CC_mips64_unknown_linux_gnuabi64: mips64-linux-gnuabi64-gcc
+          CXX_mips64_unknown_linux_gnuabi64: mips64-linux-gnuabi64-g++
+          AR_mips64_unknown_linux_gnuabi64: mips64-linux-gnuabi64-gcc-ar
+          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNUABI64_LINKER: mips64-linux-gnuabi64-gcc
+          CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNUABI64_AR: mips64-linux-gnuabi64-gcc-ar
+          CFLAGS_mips64_unknown_linux_gnuabi64: -I/usr/mips64-linux-gnuabi64/include
+          CXXFLAGS_mips64_unknown_linux_gnuabi64: -I/usr/mips64-linux-gnuabi64/include
           OPENSSL_NO_ASM: "1"
           RUSTC_BOOTSTRAP: "1"
         run: |
           if [ "${{ matrix.variant }}" = "static" ]; then
-            export CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C target-feature=+mips64 -C link-arg=-static -C link-arg=-Wl,--no-dynamic-linker -C link-arg=-Wl,-E -C link-arg=-Wl,--allow-multiple-definition"
+            export CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNUABI64_RUSTFLAGS="-C target-feature=+mips64 -C link-arg=-static -C link-arg=-Wl,--no-dynamic-linker -C link-arg=-Wl,-E -C link-arg=-Wl,--allow-multiple-definition"
           fi
           cargo build --release --locked --package wx-native --target "$TARGET" \
             -Z build-std=std,core,alloc,panic_unwind,std_detect

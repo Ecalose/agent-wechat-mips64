@@ -24,7 +24,7 @@ uname -m                    # 必须是 mips64（大端）。若是 mips64el 见
 
 ## 工作原理
 
-- 构建基底：`debian:bookworm` 容器（保证交叉包名/路径稳定，不依赖 Ubuntu 命名变化）
+- 构建基底：`rust:1.93.1-bookworm` 容器（rustup 预装，与上游 CI 同款 rust 版本；Debian 基底保证交叉包名/路径稳定）
   - 交叉编译器 `mips64-linux-gnuabi64-gcc`（`gcc-mips64-linux-gnuabi64` 包）
   - glibc dev/runtime：`libc6-{dev,}-mips64-cross`（2.36，位于 `/usr/mips64-linux-gnuabi64/`）
   - 冒烟测试：`qemu-user` 用户态模拟跑 `wx --version`
@@ -49,7 +49,7 @@ uname -m                    # 必须是 mips64（大端）。若是 mips64el 见
 把 workflow 里的 `TARGET`/包名换成小端组合即可（bookworm 同样有这些包）：
 
 ```
-TARGET: mips64el-unknown-linux-gnu
+TARGET: mips64el-unknown-linux-gnuabi64
 gcc-mips64el-linux-gnuabi64  g++-mips64el-linux-gnuabi64
 libc6-dev-mips64el-cross     libc6-mips64el-cross
 编译器: mips64el-linux-gnuabi64-gcc, sysroot /usr/mips64el-linux-gnuabi64/
