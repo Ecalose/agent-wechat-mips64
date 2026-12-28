@@ -28,7 +28,10 @@ uname -m                    # 必须是 mips64（大端）。若是 mips64el 见
   - 交叉编译器 `mips64-linux-gnuabi64-gcc`（`gcc-mips64-linux-gnuabi64` 包）
   - glibc dev/runtime：`libc6-{dev,}-mips64-cross`（2.36，位于 `/usr/mips64-linux-gnuabi64/`）
   - 冒烟测试：`qemu-user` 用户态模拟跑 `wx --version`
-- Rust：`rustup` 装 1.93.1（与上游 `rust-toolchain.toml` 一致）+ target `mips64-unknown-linux-gnu`
+- Rust：`rust:1.93.1-bookworm` 镜像（与上游 CI 同款）；**上游钉的 1.93.1 发布清单里已无
+  mips 系列的预编译 rust-std**（1.90–1.93 与当前 stable 均如此，已逐版核实），
+  所以用 `rustup component add rust-src` + `RUSTC_BOOTSTRAP=1` +
+  `-Z build-std=std,core,alloc,panic_unwind,std_detect` 从源码编译 mips64 的 std
 - C 依赖全部走交叉 gcc：bundled sqlcipher、vendored OpenSSL（3.6.3，`OPENSSL_NO_ASM=1`
   走纯 C 路径，规避 BE mips64 汇编问题）、zstd、opus
 - static 变体额外传 `-static -Wl,--no-dynamic-linker -Wl,-E -Wl,--allow-multiple-definition`
