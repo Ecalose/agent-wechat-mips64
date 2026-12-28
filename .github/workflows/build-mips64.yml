@@ -51,7 +51,7 @@ jobs:
             gcc-mips64-linux-gnuabi64 g++-mips64-linux-gnuabi64 \
             binutils-mips-linux-gnu \
             libc6-dev-mips64-cross libc6-mips64-cross \
-            qemu-user perl make pkg-config binutils file
+            qemu-user perl make pkg-config binutils file cmake
           mips64-linux-gnuabi64-gcc --version | head -1
 
       - name: Prepare rust-src (mips targets no longer published; build std from source)
