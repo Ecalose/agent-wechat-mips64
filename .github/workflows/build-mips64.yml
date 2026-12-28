@@ -44,6 +44,14 @@ jobs:
           repository: thisnick/agent-wechat
           ref: ${{ inputs.ref || 'main' }}
 
+      - name: Patch vendored silk for mips (upstream gates one function behind !__mips__)
+        working-directory: packages/native-client-rust
+        run: |
+          f=crates/wechat-protocol/vendor/silk/src/SKP_Silk_NLSF_VQ_sum_error_FIX.c
+          grep -q "__mips__" "$f" || { echo "pattern not found, skipping"; exit 0; }
+          sed -i 's/#if (!defined(__mips__)) && (EMBEDDED_ARM < 6)/#if (EMBEDDED_ARM < 6)/' "$f"
+          grep -n "EMBEDDED_ARM < 6" "$f"
+
       - name: Cross toolchain + QEMU
         run: |
           apt-get update
