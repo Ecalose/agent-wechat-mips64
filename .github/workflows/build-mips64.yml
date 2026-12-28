@@ -29,7 +29,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     container:
-      image: debian:bookworm
+      image: rust:1.93.1-bookworm
     strategy:
       fail-fast: false
       matrix:
@@ -53,12 +53,8 @@ jobs:
             qemu-user perl make pkg-config binutils file
           mips64-linux-gnuabi64-gcc --version | head -1
 
-      - name: Rust toolchain
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-            | sh -s -- -y --default-toolchain 1.93.1 --profile minimal
-          . "$HOME/.cargo/env"
-          rustup target add mips64-unknown-linux-gnu
+      - name: Add mips64 target (rustup preinstalled in rust image)
+        run: rustup target add mips64-unknown-linux-gnu
 
       - name: Build wx (${{ matrix.variant }})
         working-directory: packages/native-client-rust
@@ -72,7 +68,6 @@ jobs:
           CXXFLAGS_mips64_unknown_linux_gnu: -I/usr/mips64-linux-gnuabi64/include
           OPENSSL_NO_ASM: "1"
         run: |
-          . "$HOME/.cargo/env"
           if [ "${{ matrix.variant }}" = "static" ]; then
             export CARGO_TARGET_MIPS64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C target-feature=+mips64 -C link-arg=-static -C link-arg=-Wl,--no-dynamic-linker -C link-arg=-Wl,-E -C link-arg=-Wl,--allow-multiple-definition"
           fi
